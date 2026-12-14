@@ -1,5 +1,6 @@
 ﻿# Prepara el paquete que OverInteractive instala: servidor, herramientas y generador de datos.
-#   .\empaquetar.ps1 [-Python <carpeta>]      deja paquete\path-of-exile-2-local.zip
+#   .\empaquetar.ps1 [-Python <carpeta>]      deja paquete\path-of-exile-2-local.zip y su .version.json
+# Para publicarlo se suben los dos a loaders/ en R2: primero el zip.
 # No lleva nada del juego: los datos se sacan en cada PC del Path of Exile 2 instalado (scripts\re\poe2\install_data.py).
 # Lleva todo lo necesario para hacerlo (.NET, Node y Python incluidos): el usuario no instala nada.
 param([string]$Python = "$env:LOCALAPPDATA\Programs\Python\Python312")
@@ -49,7 +50,8 @@ Copy-Item $licencia "$armar\licenses\node-LICENSE.txt"
 $huella = Get-ChildItem "$armar\scripts", "$armar\data\schema" -Recurse -File | Sort-Object FullName | Get-FileHash -Algorithm SHA256 | ForEach-Object Hash
 $sha = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::ASCII.GetBytes($huella -join ''))
 [IO.File]::WriteAllText("$armar\data-version.txt", ([BitConverter]::ToString($sha) -replace '-', '').Substring(0, 16))
-$version = Get-Date -Format 'yyyy.MM.dd.HHmm'
+# Tres números, que es lo que compara la app: año, mes, y día con hora (13 a las 23:09 = 132309).
+$version = Get-Date -Format 'yyyy.M.dHHmm'
 [IO.File]::WriteAllText("$armar\version.txt", $version)
 
 # Nada del juego, ni claves, ni partidas.
@@ -61,4 +63,5 @@ if (Test-Path $zip) { Remove-Item $zip }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($armar, $zip, 'Optimal', $false)
 Remove-Item -Recurse -Force $armar
+[IO.File]::WriteAllText("$salida\path-of-exile-2-local.version.json", (ConvertTo-Json -Compress @{ version = $version; sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash }))
 "{0} {1:n0} MB, versión {2}" -f $zip, ((Get-Item $zip).Length / 1MB), $version
