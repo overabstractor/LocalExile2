@@ -79,6 +79,10 @@ public sealed record ClientLayout(
     /// private (PORTING-POE2.md, wave 34). What follows the SPKI is unrelated data.</summary>
     public static readonly ClientLayout Poe2_055f = new("PoE2 0.5.5f", 0x346, -0x180, -0x300, 384, ShortExponentBits);
 
+    /// <summary>PoE2 1.0.0, Steam build 27353744 (2026-12-13): the client static private still before the SPKI, the
+    /// server static public now after it. The keys themselves are the ones of build 27347227.</summary>
+    public static readonly ClientLayout Poe2_100b = new("PoE2 1.0.0b", 0x346, -0x180, 0x350, 384, ShortExponentBits);
+
     /// <summary>Every layout <see cref="ClientImage.Detect"/> tries, <b>most specific first</b>.
     /// Order matters: the PoE2 layouts constrain the size of the client static private (a crypto++ short
     /// exponent), while <see cref="Poe1_3293b"/> constrains nothing but the subgroup of the public value. A weaker
@@ -87,7 +91,7 @@ public sealed record ClientLayout(
     /// layout was the right one). The most specific fit wins; everything that fits is reported by
     /// <see cref="ClientImage.DetectAll"/> so <c>probe</c> can show the tie.</summary>
     public static IReadOnlyList<ClientLayout> Known { get; } =
-        [Poe2_055f, Poe2_055e, Poe1_3293b];
+        [Poe2_055f, Poe2_100b, Poe2_055e, Poe1_3293b];
 
     /// <summary>The layout with this display name (spaces optional, case-insensitive); for <c>--layout</c>.</summary>
     public static ClientLayout ByName(string name)

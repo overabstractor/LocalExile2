@@ -53,11 +53,27 @@ public class ClientLayoutDetectionTests
         Assert.True(ClientLayout.Poe1_3293b.Fits(image, SpkiOffset));
 
         var fits = ClientImage.DetectAll(image);
-        Assert.Equal([ClientLayout.Poe2_055f, ClientLayout.Poe1_3293b], fits);
+        // 1.0.0b keeps the private key there too and its public one at +0x350, where this image has a valid element
+        Assert.Equal([ClientLayout.Poe2_055f, ClientLayout.Poe2_100b, ClientLayout.Poe1_3293b], fits);
         Assert.Same(ClientLayout.Poe2_055f, fits[0]);
         Assert.Same(ClientLayout.Poe2_055f, ClientImage.Load(image).Layout);
 
         var client = ClientImage.Load(image);
+        Assert.Equal(clientStaticPrivate, client.ReadClientStaticPrivate());
+        Assert.Equal(new BigInteger(serverStaticPublic, isUnsigned: true, isBigEndian: true), client.ReadServerStaticPublic());
+    }
+
+    [Fact]
+    public void The_client_of_2026_12_13_has_its_public_key_after_the_SPKI()
+    {
+        BigInteger clientStaticPrivate = BigInteger.Pow(2, 267) + 12345;
+        byte[] serverStaticPublic = RandomStaticPublic();
+        byte[] image = [.. new byte[16 + 384], .. Fixed(clientStaticPrivate, 384), .. SyntheticVerifyKey(),
+            .. new byte[0x350 - SpkiLength], .. serverStaticPublic, .. new byte[0x200]];
+
+        var client = ClientImage.Load(image);
+
+        Assert.Same(ClientLayout.Poe2_100b, client.Layout);
         Assert.Equal(clientStaticPrivate, client.ReadClientStaticPrivate());
         Assert.Equal(new BigInteger(serverStaticPublic, isUnsigned: true, isBigEndian: true), client.ReadServerStaticPublic());
     }

@@ -83,3 +83,6 @@ desktop.ini
 /scripts/re/levelgen/gate-latest.json
 /scripts/re/levelgen/survey-latest.json
 /scripts/re/levelgen/loads-latest.json
+
+# The package OverInteractive installs (empaquetar.ps1): built, with data extracted from the client.
+/paquete/

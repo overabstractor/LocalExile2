@@ -8,6 +8,7 @@ using GameServer.Storage;
 // GameServer.Auth — the login server the official client talks to (custom TCP, see Agents/docs/re/007 and 008).
 //   keygen <Game.exe> [keys.json]          new signing + static keys over the client's own DSA domain
 //   patch  <Game.exe> <out.exe> [keys.json] write a copy of the client that trusts those keys
+//   prepare <Game.exe> <out.exe> [keys.json] patch, with the smooth movement and the viewers' names (PoE2 1.0.0)
 //   probe  <Game.exe>                      report the build fingerprint and the key layout that fits it
 // Add --layout "PoE2 0.5.5f" to probe/keygen/patch to force a layout when the heuristics are ambiguous.
 //   passwd <account> <password>            set a dev account's password (any length; restart Auth afterwards)
@@ -82,6 +83,7 @@ switch (cmd)
                 : "not mapped"));
         return 0;
     }
+    case "prepare" when args.Length >= 3:
     case "patch" when args.Length >= 3:
     {
         if (Path.GetFullPath(args[1]).Equals(Path.GetFullPath(args[2]), StringComparison.OrdinalIgnoreCase))
@@ -93,6 +95,7 @@ switch (cmd)
         Console.WriteLine($"[auth] {image.Layout.Name}: login key blobs at file offset 0x{image.Offset:x}");
         image.Patch(keys);
         image.VerifyPatched(keys);
+        if (cmd == "prepare") { ClientPatches.PatchMovement(image.Bytes); ClientPatches.PatchNames(image.Bytes); }
         File.WriteAllBytes(args[2], image.Bytes);
         Console.WriteLine($"[auth] wrote {args[2]} (verified: {image.Layout.Name} layout re-detected, keys match)");
         return 0;
