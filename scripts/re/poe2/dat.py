@@ -9,13 +9,15 @@ monster_varieties.py. Foreign rows read as the row index (None when null), array
 import json
 import os
 import struct
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import extractor  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 BUNDLES = os.environ.get("POE2_BUNDLES", r"G:\SteamLibrary\steamapps\common\Path of Exile 2\Bundles2")
-CACHE = os.path.join(REPO, "Tools", "re", "out", "poe2")
+CACHE = os.environ.get("POE2_CACHE") or os.path.join(REPO, "Tools", "re", "out", "poe2")
 SCHEMA = os.path.join(REPO, "data", "schema", "schema.min.json")
 NULL = 0xfefefefefefefefe
 
@@ -34,13 +36,7 @@ def fetch(paths):
     if not todo:
         return
     os.makedirs(CACHE, exist_ok=True)
-    # Batches: Windows refuses a command line over 32 k characters (the equipment's .it files are 2000+ paths of ~70
-    # characters); each batch is one steamdump run, which loads the bundle index again.
-    for i in range(0, len(todo), 300):
-        cmd = ["dotnet", "run", "--project", os.path.join(HERE, "steamdump"), "-c", "Release", "--", BUNDLES, CACHE] + todo[i:i + 300]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if r.returncode:
-            raise SystemExit(f"steamdump failed ({r.returncode}): {r.stdout[-2000:]}{r.stderr[-2000:]}")
+    extractor.dump(BUNDLES, CACHE, todo)
 
 
 # Columns whose type the shared schema has wrong for PoE2, by table: {column name: type}.
@@ -65,7 +61,18 @@ def width(col):
     return 16 if col.get("array") else SIZES[col["type"]]
 
 
+_tables = {}
+
+
 def table(name, folder="Data/Balance"):
+    """The rows of a table, read once: the generators ask for the same few again and again (install_data.py runs them all
+    in one process). The rows are shared: not to be changed."""
+    if (name, folder) not in _tables:
+        _tables[name, folder] = _read_table(name, folder)
+    return _tables[name, folder]
+
+
+def _read_table(name, folder):
     path = f"{folder}/{name}.datc64"
     fetch([path])
     if not os.path.exists(cached(path)):

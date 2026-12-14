@@ -6,10 +6,12 @@
 #   -Maximo 12           monstruos de viewers vivos a la vez (los demás esperan su turno)
 #   -Botin 45            segundos que sigue en el suelo lo que no se recoge (0 = siempre); el oro, los orbes, las gemas y las runas se recogen solos
 #   -Area 9875           dónde empieza la partida: 9875 Clearfell, 3f70 el pueblo
-param([switch]$Parar, [int]$NivelMonstruos = 0, [int]$Dano = 25, [int]$Maximo = 12, [int]$Botin = 45, [string]$Area = '9875')
+param([switch]$Parar, [int]$NivelMonstruos = 0, [int]$Dano = 25, [int]$Maximo = 12, [int]$Botin = 45, [string]$Area = '9875',
+    [string]$Copia = $env:LOCALEXILE2_COPIA, [string]$Juego = $env:LOCALEXILE2_JUEGO)
 # Abierto desde la app no hay consola: los fallos se enseñan en una ventana.
 trap { [void](New-Object -ComObject WScript.Shell).Popup($_.Exception.Message, 30, 'Path of Exile 2 local', 48); exit 1 }
-$r = $PSScriptRoot; $dir = 'D:\PoE2-Local'; Set-Location $r
+if (-not $Copia -or -not $Juego) { throw 'Indica -Copia (la copia preparada del juego) y -Juego (la carpeta de Steam), o LOCALEXILE2_COPIA y LOCALEXILE2_JUEGO.' }
+$r = $PSScriptRoot; $dir = $Copia; Set-Location $r
 Get-Process PathOfExileSteam_le2, GameServer.Auth, GameServer.Gateway -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -like "$r\*" -or $_.Path -like "$dir\*" } | Stop-Process -Force
 if ($Parar) { 'Juego local y servidores cerrados.'; return }
@@ -22,7 +24,7 @@ if (-not (Get-Process steam -ErrorAction SilentlyContinue)) { throw 'Abre Steam 
 
 # El emulador no atiende «clic para mover»: en Options > Input, «Input Method» debe ser WASD (ya quedó guardado así).
 
-$juego = 'D:\SteamLibrary\steamapps\common\Path of Exile 2\Bundles2'   # solo lectura
+$juego = Join-Path $Juego 'Bundles2'   # solo lectura
 $env:Game_CLIENT = 'poe2'; $env:Game_POE2_BUILD = '1.0'; $env:Game_LOGIN_PORT = '21265'
 $env:Game_POE2_BUNDLES = $juego; $env:POE2_BUNDLES = $juego; $env:LEVELGEN_POE2_BUNDLES = $juego
 $env:Game_POE2_VIEWERS = '1'; $env:Game_POE2_BOSSES = '1'; $env:Game_POE2_MONSTER_DAMAGE = "$Dano"; $env:Game_POE2_VIEWER_MAX = "$Maximo"; $env:Game_POE2_GROUND_SECONDS = "$Botin"

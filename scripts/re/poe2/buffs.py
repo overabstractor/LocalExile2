@@ -20,9 +20,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 import dat  # noqa: E402
-import buff_impls  # noqa: E402
 
 OUT = os.path.join(REPO, "data", "poe2", "buffs.json")
+# Implementation -> how many u32s its object reads, found by buff_impls.py in the client's code: kept here so that making
+# buffs.json needs neither the exe nor a disassembler. --lists measures them again (after a client update).
+LISTS = os.path.join(HERE, "buff-lists.json")
 
 
 def main():
@@ -30,18 +32,24 @@ def main():
     stat_ids = [s["Id"] for s in dat.table("Stats")]
     raw = open(dat.cached("Data/Balance/BuffDefinitions.datc64"), "rb").read()
     size = rows[0]["_size"] if rows else 0
-    regs = buff_impls.registrations()
-    needs = {}
+    measure = "--lists" in sys.argv
+    needs = {} if measure else json.load(open(LISTS, encoding="utf-8"))
+    if measure:
+        import buff_impls
+        regs = buff_impls.registrations()
     out = []
     for r in rows:
         impl = r["Implementation"] or ""
         if impl not in needs:
-            needs[impl] = (buff_impls.needs(impl, regs) or 0) if impl else 0
+            needs[impl] = (buff_impls.needs(impl, regs) or 0) if measure and impl else 0
         # The unnamed bool at +0xfe (the third of the four at +0xfc), read straight from the row.
         extra = raw[4 + r["_row"] * size + 0xfe] != 0
         out.append({"id": r["Id"], "row": r["_row"], "invisible": bool(r["Invisible"]), "visual": r["BuffVisual"],
                     "values": len(r["GrantedStats"] or []) if r["IsRecovery"] else 0, "extra": extra,
                     "stats": [stat_ids[k] for k in r["Stats"] or []], "implementation": impl, "list": needs[impl]})
+    if measure:
+        with open(LISTS, "w", encoding="utf-8") as f:
+            json.dump({k: v for k, v in sorted(needs.items()) if v}, f, indent=1)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("[\n" + ",\n".join(" " + json.dumps(b, separators=(",", ":"), ensure_ascii=False) for b in out) + "\n]\n")

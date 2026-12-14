@@ -38,7 +38,6 @@ import re
 import json
 import os
 import struct
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,9 +45,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.dirname(HERE))
 import ot_components  # noqa: E402  (parse and merge of .ot files)
 import dat  # noqa: E402  (.datc64 tables with the community schema)
+import extractor  # noqa: E402
 
-BUNDLES = sys.argv[1] if len(sys.argv) > 1 else r"G:\SteamLibrary\steamapps\common\Path of Exile 2\Bundles2"
-CACHE = os.path.join(REPO, "Tools", "re", "out", "poe2")
+BUNDLES = sys.argv[1] if len(sys.argv) > 1 else dat.BUNDLES
+CACHE = dat.CACHE
 OUT = os.path.join(REPO, "data", "poe2", "monster-varieties.json")
 LEVELS_OUT = os.path.join(REPO, "data", "poe2", "default-monster-stats.json")
 PACKS_OUT = os.path.join(REPO, "data", "poe2", "monster-packs.json")
@@ -85,9 +85,8 @@ def fetch(paths):
     todo = [p for p in paths if not os.path.exists(cached(p)) and not os.path.exists(cached(p) + ".missing")]
     if not todo:
         return
-    cmd = ["dotnet", "run", "--project", os.path.join(HERE, "steamdump"), "-c", "Release", "--", BUNDLES, CACHE] + todo
-    out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
-    for line in out.splitlines():
+    os.makedirs(CACHE, exist_ok=True)
+    for line in extractor.dump(BUNDLES, CACHE, todo):
         if line.endswith(": not found"):
             open(cached(line[:-len(": not found")]) + ".missing", "w").close()
 
@@ -312,10 +311,17 @@ def boss_adds():
                 # server creates and moves.
                 if (s.get("daemon") or {}).get("variety"):
                     out.add(s["daemon"]["variety"])
+    return out | boss_script_monsters()
+
+
+def boss_script_monsters():
+    """The MonsterVarieties Ids the boss scripts name. An installed server has no sources: empaquetar.ps1 leaves the list
+    next to this file."""
     scripts = os.path.join(REPO, "src", "GameServer.Core", "Protocol", "Instance", "Bosses")
-    for f in glob.glob(os.path.join(scripts, "*.cs")):
-        out |= set(re.findall(r'"(Metadata/Monsters/[^"]+)"', open(f, encoding="utf-8").read()))
-    return out
+    if not os.path.isdir(scripts):
+        return set(json.load(open(os.path.join(HERE, "boss-script-monsters.json"), encoding="utf-8")))
+    return {m for f in glob.glob(os.path.join(scripts, "*.cs"))
+            for m in re.findall(r'"(Metadata/Monsters/[^"]+)"', open(f, encoding="utf-8").read())}
 
 
 def main():

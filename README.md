@@ -1,3 +1,23 @@
+# About this fork
+
+This is a modified version of [LocalExile2](https://github.com/sealils/LocalExile2), which comes from
+[LocalExile](https://github.com/LocalExile/LocalExile). Credit for the server goes to their authors. Changes made here in
+December 2026:
+
+- The **Path of Exile 2 1.0.0** client (Steam builds 27347227 and 27353744): message ids and formats, stat keys, table
+  columns, the new place of the login keys.
+- A local port (127.0.0.1:58407, JSON) through which another program can send monsters, bosses, allies, sabotage, help and
+  loot, each with a name over its head. It is how a streamer's viewers take part in the **local** game.
+- Gold, orbs, gems and runes near the player are picked up; common gear left on the ground goes away.
+- `GameServer.Auth prepare`: prepares a private copy of the client, without Python.
+- `scripts/re/poe2/install_data.py`: makes all the server's data from the installed game in about two minutes, with no
+  development tools. `empaquetar.ps1` builds a package with everything it needs.
+
+**It only plays on your own PC. It does nothing in the online game and must never be pointed at its servers.** Changing
+the client is against the game's terms of use: use it at your own risk.
+
+Licensed under [GPL-2.0](LICENSE); other components in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 # Important Notice
 It's important to note that LocalExile2 is not an official Grinding Gear Games product, and it is not affiliated with or endorsed by Path of Exile 2 or Grinding Gear Games. LocalExile2 does not in any case sponsor nor support illegal public servers. If you use this project to run an illegal public server and not for testing and learning it is your own personal choice.
 

@@ -188,11 +188,14 @@ def generated_types(which=None):
     quest_objects.py's. Empty (with a note) when POE2_ACT1_GENERATED=0 (Act 1) or the generation cannot run."""
     if which is None and os.environ.get("POE2_ACT1_GENERATED") == "0":
         return set()
-    lg = os.path.join(REPO, "scripts", "re", "levelgen", "lg.ps1")
+    # POE2_LEVELGEN: a built levelgen.exe; an installed server has no sources to build it from.
+    built = os.environ.get("POE2_LEVELGEN")
+    command = [built] if built else ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                     os.path.join(REPO, "scripts", "re", "levelgen", "lg.ps1")]
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", lg, "poe2", "objects"]
-                           + ([which] if which else []),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=REPO)
+        r = subprocess.run(command + ["poe2", "objects"] + ([which] if which else []),
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=REPO,
+                           env=dict(os.environ, LEVELGEN_LOCAL="1") if built else None)
     except OSError as e:
         print(f"Act 1 generation not run ({e}): only the captured areas' objects", file=sys.stderr)
         return set()

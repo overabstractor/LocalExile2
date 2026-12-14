@@ -71,13 +71,12 @@ def cached(path):
 def fetch(paths):
     """steamdump the files not cached yet; a file the bundles lack gets a .missing marker (monster_varieties.py's rule)."""
     todo = [p for p in sorted(set(paths)) if p and not os.path.exists(cached(p)) and not os.path.exists(cached(p) + ".missing")]
-    import subprocess
-    for i in range(0, len(todo), 300):
-        cmd = ["dotnet", "run", "--project", os.path.join(HERE, "steamdump"), "-c", "Release", "--", BUNDLES, CACHE] + todo[i:i + 300]
-        out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
-        for line in out.splitlines():
-            if line.endswith(": not found"):
-                open(cached(line[:-len(": not found")]) + ".missing", "w").close()
+    if not todo:
+        return
+    os.makedirs(CACHE, exist_ok=True)
+    for line in dat.extractor.dump(BUNDLES, CACHE, todo):
+        if line.endswith(": not found"):
+            open(cached(line[:-len(": not found")]) + ".missing", "w").close()
 
 
 def read_text(path):
