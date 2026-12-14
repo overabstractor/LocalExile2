@@ -23,21 +23,21 @@ public readonly record struct SkillCooldownPoe2(int BaseMs, int Uses, int Recove
     public double Rate => Math.Max(0, (100 + RecoveryPercent) / 100.0);
 
     /// <summary>Stats key of <c>base_cooldown_count</c> (Stats row 17276 + 1, build 26744644).</summary>
-    public const uint BaseCooldownCountStat = 0x437d;
+    public const uint BaseCooldownCountStat = 0x4251;
 
     /// <summary>Stats key of <c>virtual_total_cooldown_count</c> (row 17277 + 1). The client keeps a cooldown record for a
     /// skill only when its stats have it above 0 (0x141e98f40, 0x141e99040: the stat is read first, then the records at
     /// manager +0x160 are searched).</summary>
-    public const uint TotalCooldownCountStat = 0x437e;
+    public const uint TotalCooldownCountStat = 0x4252;
 
     /// <summary>Stats key of <c>virtual_cooldown_speed_+%</c> (row 3225 + 1): the recovery percentage the client's
     /// consume-a-use 0x141e98600 passes to 0x141e9c070 (unless the skill has skill_cooldown_is_4_seconds or
     /// skill_cooldown_time_override_ms).</summary>
-    public const uint CooldownSpeedStat = 0xc9a;
+    public const uint CooldownSpeedStat = 0xc7c;
 
     /// <summary>Stats key of <c>base_cooldown_speed_+%</c> (row 3224 + 1): the player's own recovery (passives, items),
     /// which reaches the Stats component through the sheet's extra stats.</summary>
-    public const uint BaseCooldownSpeedStat = 0xc99;
+    public const uint BaseCooldownSpeedStat = 0xc7b;
 
     // The supports' (and the skill's own) stats the cooldown reads: the flat added time (0x171f base_cooldown_modifier_ms,
     // the client's 0x171e virtual one in 0x141e9bf30), the extra uses (base_added_cooldown_count), the fixed 4 s and the

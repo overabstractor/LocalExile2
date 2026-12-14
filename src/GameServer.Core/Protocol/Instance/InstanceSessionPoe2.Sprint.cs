@@ -16,7 +16,7 @@ public sealed partial class InstanceSessionPoe2
 {
     /// <summary>Client stat keys (Stats.datc64 row + 1, build 26744644): is_sprinting (row 22341, read by the 0x63
     /// sender and the Actor), base_move_speed_+%_from_sprint (row 173, the buff's stat).</summary>
-    public const uint IsSprintingStat = 0x5746, MoveSpeedFromSprintStat = 0xae;
+    public const uint IsSprintingStat = 0x564b, MoveSpeedFromSprintStat = 0xae;
 
     /// <summary>The sprint's movement speed increase in percent: Metadata/Characters/Character.ot
     /// sprint_movement_speed_+% = 50 (the buff's base_move_speed_+%_from_sprint).</summary>

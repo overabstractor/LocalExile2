@@ -233,7 +233,7 @@ def main():
         if constants.get("alternate_minion") in summoned:
             out["summon"] = {"variety": summoned[constants["alternate_minion"]],
                              "count": max(1, constants.get("number_of_monsters_to_summon", 1))}
-        if a == "delayed_blast" and (r := released_effect(e["_21"], misc_by_hash)) is not None:
+        if a == "delayed_blast" and (r := released_effect(e["_22"], misc_by_hash)) is not None:
             out["released"] = r
         # The server-spawned objects (PORTING-POE2.md, "Spawned objects of the regular monsters"): a GeometryTrigger's
         # row, a SpawnObject's row and types, a TriggerBeam's row, as bosses.py writes the bosses' (spawned_objects.py).

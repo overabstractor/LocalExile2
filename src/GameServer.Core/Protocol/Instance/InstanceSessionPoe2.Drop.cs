@@ -27,6 +27,7 @@ public sealed partial class InstanceSessionPoe2
         var ground = new WorldItemObjectPoe2(at.X, at.Y, held.Item);
         uint id = _nextItemId++;
         _groundItems[id] = ground;
+        _droppedByPlayer.Add(id);
         ItemsChanged();
         return [gone, InstanceProtocolPoe2.CreateObject(id, InstanceEntities.ObjectTypeHash(WorldItemObjectPoe2.MetadataPath), ground.Blob())];
     }

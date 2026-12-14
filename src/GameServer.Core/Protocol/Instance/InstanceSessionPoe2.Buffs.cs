@@ -30,7 +30,7 @@ public sealed partial class InstanceSessionPoe2
 {
     /// <summary>Client stat keys (Stats.datc64 row + 1, build 26744644): base_spirit, spirit (virtual) and spirit_reservation
     /// (virtual).</summary>
-    public const uint BaseSpiritKey = 0x3edf, SpiritKey = 0x3ee1, SpiritReservationKey = 0x3ef3;
+    public const uint BaseSpiritKey = 0x3de9, SpiritKey = 0x3deb, SpiritReservationKey = 0x3dfd;
 
     /// <summary>Spirit added to the player's pool (a test aid: Game_POE2_SPIRIT).</summary>
     public int BonusSpirit { get; set; }

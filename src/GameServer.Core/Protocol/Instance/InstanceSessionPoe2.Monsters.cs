@@ -173,7 +173,7 @@ public sealed partial class InstanceSessionPoe2
 
     private IEnumerable<byte[]> MonsterTick(double now)
     {
-        if (_pausedAt is not null) yield break;
+        if (_pausedAt is not null || HoldMonsters(now)) yield break;
         var player = Walk.Cell(now);
         foreach (var m in MonsterShotsTick(player, now)) yield return m;
         foreach (var m in EmergeTick(player, now)) yield return m;
@@ -371,6 +371,8 @@ public sealed partial class InstanceSessionPoe2
         if (_playerMana != manaBefore) sent.Add(InstanceCombatPoe2.LifeUpdate(PlayerId, _playerMana, InstanceCombatPoe2.ManaPool));
         ClearPlayerAilments();
         _monsterShots.Clear();
+        // A few seconds of peace, as on entering an area: the pack that killed the player is still round the checkpoint.
+        if (WaitForClient) _clientReadyAt = now + 1;
         // The bosses' fights start again (back to their spawn, the bar hidden: InstanceSessionPoe2.Bosses.cs).
         sent.AddRange(ResetBosses(now));
         for (int i = 0; i < _monsters.Count; i++)

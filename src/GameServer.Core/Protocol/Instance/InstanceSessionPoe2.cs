@@ -234,6 +234,7 @@ public sealed partial class InstanceSessionPoe2
             ArriveMonsters(now);
             return EnterWorld();
         }
+        if (InWorld && message.Length >= 2 && BinaryPrimitives.ReadUInt16BigEndian(message) == LoadedId) NoteClientReady(now);
         // Outside towns the client asks to pause while it loads the area, then to resume: answer with the state, as
         // PoE1's server answers 0x1d4 with 0x1d3.
         if (InstanceProtocolPoe2.ReadPauseRequest(message) is { } pause)
@@ -843,6 +844,7 @@ public sealed partial class InstanceSessionPoe2
             sent.AddRange(AsPlayer(() => AreaHitTick(now)));
             sent.AddRange(AsPlayer(() => SkillAttackTick(now)));
             sent.AddRange(PickupTick(now));
+            sent.AddRange(GroundTidyTick(now));   // gold near the player, old equipment away
             sent.AddRange(TalkTick(now));
             sent.AddRange(WaypointTick(now));
             sent.AddRange(CheckpointTick(now));
@@ -852,6 +854,7 @@ public sealed partial class InstanceSessionPoe2
             sent.AddRange(SummonTick(now));         // a summoned ally out of its portal
             sent.AddRange(BarkTick(now));   // the server's NPC barks (S→C 0x1f2)
             sent.AddRange(MerchantSalesTick());   // wave 109: the local buyer's offline sales
+            sent.AddRange(ViewerTick(now));   // the stream viewers' monsters (Game_POE2_VIEWERS=1)
             sent.AddRange(MonsterTick(now));
             sent.AddRange(StunTick(now));
         sent.AddRange(MonsterModsTick(now));

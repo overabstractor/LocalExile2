@@ -32,11 +32,11 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>The monsters' hit types and thresholds (data/poe2/monster-hit-types.json by default).</summary>
     public Poe2HitTypes HitTypes { get; set; } = Poe2HitTypes.Shared;
 
-    /// <summary>Animation.datc64 row ElectrocuteForward (build 26744644).</summary>
-    public const ushort ElectrocuteAnimation = 262;
+    /// <summary>Animation.datc64 row ElectrocuteForward (1.0.0, build 27347227).</summary>
+    public const ushort ElectrocuteAnimation = 284;
 
     /// <summary>Client stat key is_electrocuted (Stats row 18052 + 1).</summary>
-    public const uint IsElectrocutedKey = 0x4685;
+    public const uint IsElectrocutedKey = 0x4553;
 
     /// <summary>One build-up bar (freeze, electrocute) that decays as the client's: from <see
     /// cref="StunPoe2.DecayDelaySeconds"/> after the last hit, <see cref="StunPoe2.DecaySharePerSecond"/> of the threshold a

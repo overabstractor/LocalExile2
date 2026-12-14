@@ -27,7 +27,7 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>Stats keys (Stats.datc64 row + 1): dodge_roll_base_travel_distance (row 17788) and
     /// dodge_roll_travel_distance (row 22521), which the client's stat calculator sums from the base, the
     /// "if (not) dodge rolled recently" parts and the "while surrounded" part (0x1423c0870).</summary>
-    public const uint DodgeRollBaseTravelDistanceStat = 0x457d, DodgeRollTravelDistanceStat = 0x57fa;
+    public const uint DodgeRollBaseTravelDistanceStat = 0x444b, DodgeRollTravelDistanceStat = 0x56ff;
 
     /// <summary>The roll's base travel distance in grid cells: GrantedEffectStatSets 1634 DodgeRollPlayer, ConstantStats
     /// dodge_roll_base_travel_distance = 46 (the clips' 500 units of root motion).</summary>

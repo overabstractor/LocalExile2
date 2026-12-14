@@ -33,13 +33,13 @@ public static class StunPoe2
     /// <summary>A hit with at least this stun multiplier (%) on a primed target heavy-stuns it (ours).</summary>
     public const int CrushingStunPercent = 100;
 
-    /// <summary>Animation.datc64 rows (build 26744644) the client plays for S→C 0x1fc: TakeHit (a light stun) and
+    /// <summary>Animation.datc64 rows (1.0.0, build 27347227; HeavyStun was 231 before) the client plays for S→C 0x1fc: TakeHit (a light stun) and
     /// HeavyStun.</summary>
-    public const ushort TakeHitAnimation = 5, HeavyStunAnimation = 231;
+    public const ushort TakeHitAnimation = 5, HeavyStunAnimation = 250;
 
     /// <summary>Client stat keys (Stats.datc64 row + 1, build 26744644): is_light_stunned (row 18050), is_heavy_stunned
     /// (18051), poise_threshold (17374, virtual: the stun bar's denominator).</summary>
-    public const uint IsLightStunnedKey = 0x4683, IsHeavyStunnedKey = 0x4684, PoiseThresholdKey = 0x43df;
+    public const uint IsLightStunnedKey = 0x4551, IsHeavyStunnedKey = 0x4552, PoiseThresholdKey = 0x42b0;
 
     /// <summary>The share of the threshold at which a monster of this rarity is primed for stun.</summary>
     public static double PrimedShare(MonsterRarity rarity) => rarity switch
@@ -77,8 +77,8 @@ public static class StunPoe2
     /// <summary>Client stat keys (Stats.datc64 row + 1, build 26744644) of the player's heavy stun immunity (0x141e578b5):
     /// base_heavy_stun_duration_ms, player_is_not_inherently_immune_to_heavy_stun, all_hits_stun_you, must_sprint,
     /// cannot_be_heavy_stunned, is_player_minion, self_hits_apply_heavy_stun.</summary>
-    public const uint BaseHeavyStunDurationKey = 0x432a, PlayerNotInherentlyImmuneKey = 0x6667, AllHitsStunYouKey = 0x5ada,
-        MustSprintKey = 0x579a, CannotBeHeavyStunnedKey = 0x48b6, IsPlayerMinionKey = 0x482, SelfHitsApplyHeavyStunKey = 0x69c2;
+    public const uint BaseHeavyStunDurationKey = 0x41fe, PlayerNotInherentlyImmuneKey = 0x65dd, AllHitsStunYouKey = 0x59e2,
+        MustSprintKey = 0x56a1, CannotBeHeavyStunnedKey = 0x478e, IsPlayerMinionKey = 0x476, SelfHitsApplyHeavyStunKey = 0x69b7;
 
     /// <summary>
     /// The client's heavy stun immunity of a player (0x141e575c0; the flag is computed at 0x141e5787e–0x141e5793a and kept
@@ -222,7 +222,7 @@ public static class StunPoe2
     /// </summary>
     public static byte[] ActorAnimation(uint objectId, float seconds, ushort animation) =>
         new Login.LoginWriter().U16(ActorAnimationId).U32(objectId).U32(0).U8(0).U16(0)
-            .U32(BitConverter.SingleToUInt32Bits(seconds)).U16(animation).ToArray();
+            .U32(BitConverter.SingleToUInt32Bits(seconds)).U16(animation).Bytes(new byte[Poe2Build.Is100 ? 1 : 0]).ToArray();   // 1.0.0 (wire 0x214, reader 0x142463a90): one more byte
 
     public enum Outcome { None, Light, Heavy }
 

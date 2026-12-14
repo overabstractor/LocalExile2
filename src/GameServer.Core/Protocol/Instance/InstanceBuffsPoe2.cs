@@ -68,7 +68,9 @@ public static class InstanceBuffsPoe2
         if (skillId is not null) flags |= BuffFlags.Skill;
         if (visual is not null) flags |= BuffFlags.Visual;
         var w = new LoginWriter().U16(AddBuffId).U32(objectId).U32(0).U8(0).U16(0)
-            .U16(instance).U16(row).U32(sourceId).U16(sourceSkill).U16((ushort)flags);
+            .U16(instance).U16(row).U32(sourceId).U16(sourceSkill)
+            .Bytes(new byte[Poe2Build.Is100 ? 2 : 0])   // 1.0.0 (wire 0x200, reader 0x142465330): a u16 (+0x68) before the flags
+            .U16((ushort)flags);
         if (seconds is { } s) w.U32(BitConverter.SingleToUInt32Bits(s));
         if (rate is { } r) w.U32(BitConverter.SingleToUInt32Bits(r));
         if (stacks is { } n) w.U16(n);

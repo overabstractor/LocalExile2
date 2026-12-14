@@ -59,13 +59,14 @@ public sealed partial class InstanceSessionPoe2
     private IEnumerable<byte[]> DropLoot(int monster, double now)
     {
         var m = _monsters[monster];
-        var context = Poe2Drops.ForMonster(m.Level, m.Rolled?.Rarity ?? m.Object.Rarity, m.Rolled, varietyId: m.VarietyId);
+        var context = Poe2Drops.ForMonster(m.Level, m.Rolled?.Rarity ?? (m.ViewerSlot ? CurrentObject(monster) : m.Object).Rarity, m.Rolled, varietyId: m.VarietyId);
         // A waystone's map (wave 105): its mods' item quantity and rarity on every drop.
         if (MapRun is { } run) context = context with { ItemQuantity = context.ItemQuantity + run.ItemQuantity, ItemRarity = context.ItemRarity + run.ItemRarity };
         var drops = Poe2Drops.Roll(new Poe2DropTables(_itemTypes, _gemTable, _modTable, Uniques), context, _random).ToList();
         // An Act 1 boss's quest item (wave 71), once: not while the character carries one or after using it.
-        if ((Poe2Drops.BossQuestItem(_itemTypes, m.VarietyId, HadQuestItem) ?? LaterBossQuestItem(m.VarietyId)) is { } quest) drops.Add(quest);   // wave 103: Act 2/3's
+        if (!m.ViewerSlot && (Poe2Drops.BossQuestItem(_itemTypes, m.VarietyId, HadQuestItem) ?? LaterBossQuestItem(m.VarietyId)) is { } quest) drops.Add(quest);   // wave 103: Act 2/3's
         if (drops.Count == 0) yield break;
+        if (GoldReach > 0) OnePileOfGold(drops);
         var at = MonsterCell(monster, now);
         foreach (var drop in drops)
         {

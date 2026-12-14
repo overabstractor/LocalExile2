@@ -44,7 +44,7 @@ import dat  # noqa: E402
 KINDS = {"geometry_attack", "geometry_spell", "geometry_spell_channelled", "geometry_attack_channelled"}
 
 GA_PATH = "Data/Balance/GeometryAttack.datc64"
-GA_SIZE = 338
+GA_SIZE = 342   # 338 before 1.0.0 (a column added at the end)
 
 _rows = None
 

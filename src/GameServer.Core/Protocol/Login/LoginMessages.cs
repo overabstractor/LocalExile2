@@ -17,7 +17,7 @@ public static class LoginMessage
 {
     public static byte[] Encode(ILoginMessage m)
     {
-        var w = new LoginWriter().U16(m.MessageId);
+        var w = new LoginWriter().U16(Poe2Build.LoginToWire(m.MessageId));
         m.WriteFields(w);
         return w.ToArray();
     }
@@ -436,10 +436,11 @@ public static class LoginCodec
         [0x04] = LoginResultPoe2.Read, [0x11] = CharacterDetailPoe2.Read, [0x13] = CreateCharacterResultPoe2.Read,
         [0x14] = InstanceInfoPoe2.Read, [0x15] = CharacterListPoe2.Read, [0x16] = U32U16U16.Read,
         [0x1b] = LeagueListPoe2.Read, [0x3e] = RenameCharacterResultPoe2.Read,
+        [0x0d] = ResultPoe2.Read, [0x0f] = ResultPoe2.Read,
     };
     private static readonly Dictionary<ushort, Reader> Poe2ClientToServer = new(ClientToServer)
     {
-        [0x05] = TokenLoginPoe2.Read, [0x0e] = PlayPoe2.Read, [0x10] = CharacterDetailRequestPoe2.Read,
+        [0x05] = TokenLoginPoe2.Read, [0x0c] = DeleteCharacterPoe2.Read, [0x0e] = PlayPoe2.Read, [0x10] = CharacterDetailRequestPoe2.Read,
         [0x12] = CreateCharacterPoe2.Read, [0x18] = U32Message.Read, [0x3d] = RenameCharacterPoe2.Read,
     };
 
@@ -457,6 +458,7 @@ public static class LoginCodec
         var r = new LoginReader(buf);
         ushort id = r.U16();
         if (r.Short) return false;
+        if (dialect == LoginDialect.Poe2) id = Poe2Build.LoginFromWire(id);
         if (!Table(dir, dialect).TryGetValue(id, out var read))
             throw new InvalidDataException($"unknown {dir} login message 0x{id:x4}");
         var m = read(id, ref r);

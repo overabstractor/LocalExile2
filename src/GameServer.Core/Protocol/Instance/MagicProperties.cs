@@ -53,9 +53,9 @@ public static class MagicProperties
     /// 2026-12-01).</para>
     /// </summary>
     public static void WriteObjectPoe2(BlobWriter w, byte rarity = 0, IReadOnlyList<ItemMod>? mods = null,
-        IReadOnlyList<uint>? nameWords = null)
+        IReadOnlyList<uint>? nameWords = null, string? customName = null)
     {
-        Write(w, rarity, identified: true, mods ?? [], nameWords, poe2: true);
+        Write(w, rarity, identified: true, mods ?? [], nameWords, customName, poe2: true);
         w.U8(0);
     }
 

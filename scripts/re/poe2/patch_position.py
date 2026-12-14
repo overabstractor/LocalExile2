@@ -16,7 +16,7 @@ the client. Run it on the output of `GameServer.Auth patch`, never on the instal
    only from 46 cells away (0x844 squared). The lockstep test always skips to that rule, and the rule's own "only
    outside lockstep" test is gone.
 
-Made for Steam build 26744644; the code around each jump has to match exactly once, or nothing is written.
+Made for Steam builds 26744644 and 27347227 (1.0.0); the code around each jump has to match exactly once, or nothing is written.
 """
 import argparse
 import os
@@ -42,11 +42,25 @@ SITES = [
      bytes.fromhex("4c8b4b08448b07498b8198000000"), None),
 ]
 
+# The same four places in the 1.0.0 client (Steam build 27347227).
+SITES_100 = [
+    ("position", bytes.fromhex("488b87a001000080b88c06000002"), bytes.fromhex("741e"),
+     bytes.fromhex("488b8788010000488b4808488b8198000000488b884c040000"), None),
+    ("echo", bytes.fromhex("ff90f801000083f801"), bytes.fromhex("0f8551010000"),
+     bytes.fromhex("488b4608488b8898000000418b56282b914c040000"), None),
+    ("action-lockstep", bytes.fromhex("ff90f801000083f802"), bytes.fromhex("752c"),
+     bytes.fromhex("4c8b4b08498b8998000000"), bytes.fromhex("eb2c")),
+    ("action-distance", bytes.fromhex("ff90f801000083f801"), bytes.fromhex("0f858e000000"),
+     bytes.fromhex("4c8b4b08498b8198000000"), None),
+]
+
 
 def locate(data):
     """[(name, offset of the jump, its replacement, already patched)], or exits unless every site is there exactly once."""
     found = []
-    for name, before, jump, after, replacement in SITES:
+    old = SITES[0]
+    known = any(data.count(old[1] + jump + old[3]) == 1 for jump in (old[2], NOP * 2))
+    for name, before, jump, after, replacement in SITES if known else SITES_100:
         new = replacement or NOP * len(jump)
         counts = data.count(before + jump + after), data.count(before + new + after)
         if counts not in ((1, 0), (0, 1)):

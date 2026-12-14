@@ -15,7 +15,7 @@ public sealed partial class InstanceSessionPoe2
     /// variables (S→C 0x304), then the call (S→C 0x2ba).</summary>
     public IEnumerable<byte[]> CallClientFunction(uint objectId, Poe2ClientFunctions.Function function)
     {
-        if (function.Rolled.Count > 0)
+        if (function.Rolled.Count > 0 && !Poe2Build.Is100)   // 0x304 in 1.0.0 is not known
             yield return InstanceGealPoe2.SetVariables(objectId,
                 [.. function.Rolled.Select(r => (r.Variable, _random.Next(r.Min, r.Max + 1)))]);
         yield return function.Arg == Poe2ClientFunctions.Argument.Player

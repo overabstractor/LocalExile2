@@ -47,7 +47,7 @@ def main():
     flags = [r["Id"] for r in dat.table("QuestFlags")]
     areas = dat.table("WorldAreas")
     waypoints = [{"id": r["Id"], "hash": r["HASH16"], "act": r["Act"], "town": bool(r["IsTown"])}
-                 for r in areas if r["HasWaypoint"] and r["_45"] in WAYPOINT_KINDS][:MAX_WAYPOINTS]
+                 for r in areas if r["HasWaypoint"] and r["_42"] in WAYPOINT_KINDS][:MAX_WAYPOINTS]
     def granted(row, r):
         # A side area reached long before its level (Root Hollow: level 15 off the level 4 Grelwood, RequiredFlags
         # IronCountKilled) grants nothing: walking in early completed The Mad Wolf of Ogham and hid the camp's NPCs

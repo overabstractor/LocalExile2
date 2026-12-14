@@ -159,7 +159,7 @@ public sealed partial class InstanceSessionPoe2
 
     /// <summary>Stats keys (Stats.datc64 row + 1) the client's "may this action go on while walking" test reads
     /// (action vtable +0x50 = 0x14197b260): can_perform_skill_while_moving and not cannot_perform_skills_while_moving.</summary>
-    public const uint CanPerformSkillWhileMovingKey = 0x473f, CannotPerformSkillsWhileMovingKey = 0x4b3d;
+    public const uint CanPerformSkillWhileMovingKey = 0x4615, CannotPerformSkillsWhileMovingKey = 0x4a1e;
 
     // The direction the player's action in progress faces (its 0x1c8 aim minus its from-cell), while it plays.
     private (int X, int Y) _actionFacing;

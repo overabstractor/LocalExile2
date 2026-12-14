@@ -45,7 +45,7 @@ def record_variations(e):
     +0x9f → skill_art_variation (0x141e9696a), +0xa3 → damage_hit_effect_index (0x141e969c3). The server puts them in
     the skill's record (Poe2SkillRecordStats), as the client takes a skill's stats from its record only."""
     out = {}
-    for name, column in (("skillId", "SkillID"), ("artVariation", "_21"), ("hitEffect", "_22")):
+    for name, column in (("skillId", "SkillID"), ("artVariation", "_22"), ("hitEffect", "_23")):
         if e.get(column):
             out[name] = e[column]
     return out

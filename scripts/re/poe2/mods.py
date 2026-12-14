@@ -66,7 +66,7 @@ DEFAULT_WEIGHT = {"regular": 1000}
 
 def source_of(m, spawns):
     d, g = m["Domain"], m["GenerationType"]
-    if spawns and g in (1, 2) and d in REGULAR_DOMAINS and not m["IsEssenceOnlyModifier"]:
+    if spawns and g in (1, 2) and d in REGULAR_DOMAINS and not m["IsUnscalable"]:
         return "regular"
     if spawns and g in (1, 2) and d == DESECRATED_DOMAIN and not m["Id"].startswith("Map"):
         return "desecrated"

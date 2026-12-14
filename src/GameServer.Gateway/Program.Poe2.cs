@@ -42,7 +42,7 @@ partial class Program
     // The client build's message ids, as shifts from the code's (Poe2WireIds): 0.5.5f's unless Game_POE2_ID_SHIFTS
     // gives others ("2f1:3": hex first id, shift; "0:0" for none, a 0.5.5e client), to find the ids of a new build.
     static readonly Poe2WireIds Poe2Ids = Environment.GetEnvironmentVariable("Game_POE2_ID_SHIFTS") is { Length: > 0 } shifts
-        ? Poe2WireIds.Parse(shifts) : Poe2WireIds.Client055f;
+        ? Poe2WireIds.Parse(shifts) : GameServer.Core.Protocol.Poe2Build.Is100 ? Poe2WireIds.Client100 : Poe2WireIds.Client055f;
 
     static bool IsPoe2Client =>
         string.Equals(Environment.GetEnvironmentVariable("Game_CLIENT"), "poe2", StringComparison.OrdinalIgnoreCase);
@@ -60,6 +60,7 @@ partial class Program
         StartPoe2LaterActs();   // wave 90, Game_POE2_LATER_ACTS=1
         StartPoe2Endgame();     // wave 105, Game_POE2_ENDGAME=1
         using var cts = new CancellationTokenSource();
+        StartPoe2Viewers(cts.Token);
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
         // Windows timers tick every 15.6 ms unless a process asks for finer: the 33 ms frames then came 31 or 46 ms
         // apart, and the lockstep client, which moves a frame at a time, hitched (measured 2026-11-29).
@@ -205,6 +206,7 @@ partial class Program
                     ? Poe2InstanceMonstersFor(remote, Poe2ChestKey(area, instance), () =>
                         Poe2AreaMonsters(remote, area, seed, objects, layout, [spawn, .. exits.Select(e => (e.GridX, e.GridY))], Poe2ChestKey(area, instance), mapRun))
                     : ([], null);
+                monsters = Poe2WithViewerMonsters(remote, monsters, ticket.Level);
                 var questFlagSet = new HashSet<string>(ticket.QuestFlags, StringComparer.Ordinal);
                 var serverObjects = Poe2AreaServerObjects(remote, area,
                     Poe2WithTileNpcs(remote, area, Poe2WithQuestObjects(remote, area, objects, layout, questFlagSet), layout));   // wave 102; the tiles' glyphs
@@ -315,7 +317,17 @@ partial class Program
                     MerchantLedger = Poe2MerchantLedgerStore.GetOrAdd(ticket.Character, _ => new Poe2MerchantLedger()),
                 };
                 session.PortalLog = line => Console.WriteLine($"[gateway] {remote} portal: {line}");
-                leaveInstance = () => Poe2LeaveInstance(monsterVisit, session);   // wave 107
+                // 1.0.0 says when the loading screen is gone (C→S 0x221): nothing attacks before.
+                session.WaitForClient = GameServer.Core.Protocol.Poe2Build.Is100;
+                session.ViewerAllies = Poe2ViewerAllies(remote, ticket.Level);
+                if (int.TryParse(Environment.GetEnvironmentVariable("Game_POE2_VIEWER_MAX"), out int atOnce) && atOnce > 0) session.ViewerMonstersAtOnce = atOnce;
+                // With viewers the ground fills up: gold is taken by walking near it, plain equipment goes away.
+                if (Poe2ViewersOn)
+                {
+                    session.GoldReach = int.TryParse(Environment.GetEnvironmentVariable("Game_POE2_GOLD_REACH"), out int reach) ? reach : 45;
+                    session.GroundSeconds = int.TryParse(Environment.GetEnvironmentVariable("Game_POE2_GROUND_SECONDS"), out int stay) ? stay : 45;
+                }
+                leaveInstance = () => { Poe2ViewerLeave(session); Poe2LeaveInstance(monsterVisit, session); };   // wave 107
                 // The monsters' estimate for scripts/re/poe2/track_monsters.py: the spawns, then each move sent, with the
                 // wall clock (Unix ms) to line them up with the client's positions; Game_POE2_MONSTER_SPEED (percent)
                 // scales the estimate's speed, Game_POE2_MONSTER_CORRECT (seconds, 0 = only on turns) sets how often a
@@ -425,6 +437,7 @@ partial class Program
                         }
                         if (!wasInWorld && session.InWorld)
                         {
+                            Poe2ViewerEnter(session);
                             _ = InstanceSessionPoe2.PreciseFramesDefault
                                 ? RunPoe2PreciseFrames(SendBatch, session, clock, frames, closed.Token)
                                 : RunPoe2Frames(Send, () => session.Tick(clock.Elapsed.TotalSeconds), closed.Token);
@@ -455,7 +468,7 @@ partial class Program
                         && InstanceSessionPoe2.CanFrame(framed)))
                     {
                         // No length for this id: drop the rest of the read (the client writes one message per chunk).
-                        Console.WriteLine($"[gateway] {remote} C→S 0x{unread[0] << 8 | unread[1]:x4} not framed, {unread.Length} B dropped");
+                        Console.WriteLine($"[gateway] {remote} C→S 0x{unread[0] << 8 | unread[1]:x4} not framed, {unread.Length} B dropped: {Convert.ToHexString(unread.AsSpan(0, Math.Min(unread.Length, 40)))}");
                         unread = [];
                     }
                     int got = await stream.ReadAsync(buffer, closed.Token);

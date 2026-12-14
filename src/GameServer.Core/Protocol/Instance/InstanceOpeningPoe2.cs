@@ -26,9 +26,9 @@ public sealed record InstanceOpeningPoe2(uint Ticket, byte[] Digest, uint Time, 
     {
         if (buf.Length < Length) return null;
         var r = new LoginReader(buf);
-        if (r.U16() != InstanceProtocol.TicketId) throw new InvalidDataException("instance connection must start with 0x000F");
+        if (r.U16() != Poe2Build.Opening(InstanceProtocol.TicketId)) throw new InvalidDataException($"instance connection must start with 0x000F: {Convert.ToHexString(buf)}");
         uint ticket = r.U32();
-        if (r.U16() != InstanceProtocol.HelloId) throw new InvalidDataException("expected 0x000E after 0x000F");
+        if (r.U16() != Poe2Build.Opening(InstanceProtocol.HelloId)) throw new InvalidDataException("expected 0x000E after 0x000F");
         return new InstanceOpeningPoe2(ticket, r.Fixed(8), r.U32(), r.U32(), r.U32(), r.U8());
     }
 }

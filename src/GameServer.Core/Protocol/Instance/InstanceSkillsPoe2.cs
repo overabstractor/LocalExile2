@@ -66,6 +66,8 @@ public static class InstanceSkillsPoe2
         flags = (ushort)(flags & ~(0x20 | 0x200 | 0x2000));
         if (targetObjectId is not null) flags |= 0x20;
         var w = new LoginWriter().U16(TriggeredActionId).U32(objectId).U32(0).U8(0).U16(0).U32(skillId).U16(sequence).U16(flags);
+        // 1.0.0 (reader 0x142462da0): a u32 (+0x28) before the target object; not known, 0 works.
+        if (Poe2Build.Is100) w.U32(0);
         if (targetObjectId is { } t) w.U32(t);
         InstanceProtocol.CompactInt(w, x); InstanceProtocol.CompactInt(w, y);
         return w.ToArray();

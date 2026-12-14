@@ -109,7 +109,7 @@ public sealed partial class InstanceSessionPoe2
                     && gem.At(level)?.Combat is { MinionLevel: > 0 and <= 100 } c && !_minionLevels.ContainsKey(c.MinionLevel)
                     && make((byte)c.MinionLevel) is { } type)
                     _minionLevels[c.MinionLevel] = type;
-        return [.. _minionType is { } own ? [own] : Array.Empty<Poe2Monster>(), .. _minionLevels.Values, .. SkillMinionTypes()];
+        return [.. _minionType is { } own ? [own] : Array.Empty<Poe2Monster>(), .. _minionLevels.Values, .. SkillMinionTypes(), .. ViewerAllies];
     }
 
     // A minion skill used at the ground: its action, and the raise once the cast is far enough. The gem's level gives the

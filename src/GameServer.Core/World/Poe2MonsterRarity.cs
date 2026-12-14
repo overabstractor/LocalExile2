@@ -441,7 +441,7 @@ public static class Poe2MonsterRarity
 
     /// <summary>The client stat key of <c>actor_scale_+%</c> (Stats.datc64 row 1913 + 1 on build 26744644): the size the
     /// client draws an actor at (PoE1's server sends a rare's in its Stats, Agents/docs/protocol/14-monster-packs.md).</summary>
-    public const uint ActorScaleKey = 0x77a;
+    public const uint ActorScaleKey = 0x765;
 
     /// <summary>The stats a magic or rare monster's Stats component adds (after its life and attack): its walk speed
     /// (<c>movement_velocity_+permyriad</c>, wave 49) and, with <paramref name="visuals"/>

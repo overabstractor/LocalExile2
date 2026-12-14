@@ -28,17 +28,17 @@ namespace GameServer.Core.World;
 public static class Poe2AttackTime
 {
     /// <summary>main_hand_attack_speed_+% and off_hand_attack_speed_+% (Stats rows 283, 284 + 1, virtual).</summary>
-    public const uint MainHandAttackSpeedStat = 0x11c, OffHandAttackSpeedStat = 0x11d;
+    public const uint MainHandAttackSpeedStat = 0x11d, OffHandAttackSpeedStat = 0x11e;
 
     /// <summary>main_hand_total_base_attack_duration_ms and off_hand_total_base_attack_duration_ms (Stats rows 8058,
     /// 8059 + 1, virtual).</summary>
-    public const uint MainHandTotalBaseAttackDurationStat = 0x1f7b, OffHandTotalBaseAttackDurationStat = 0x1f7c;
+    public const uint MainHandTotalBaseAttackDurationStat = 0x1f15, OffHandTotalBaseAttackDurationStat = 0x1f16;
 
     /// <summary>off_hand_base_weapon_attack_duration_ms (Stats row 312 + 1).</summary>
     public const uint OffHandBaseWeaponAttackDurationStat = 0x139;
 
     /// <summary>off_hand_maximum_attack_distance (Stats row 1229 + 1, virtual).</summary>
-    public const uint OffHandMaximumAttackDistanceStat = 0x4ce;
+    public const uint OffHandMaximumAttackDistanceStat = 0x4c2;
 
     /// <summary>What the client takes when the base is 0 ("Skill {} missing attack d…", 0x143425000): 1.0 s.</summary>
     public const double MissingBaseSeconds = 1.0;

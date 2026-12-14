@@ -82,8 +82,8 @@ public static class Poe2AnimationClock
     }
 
     /// <summary>The Animation.dat rows the Actor clamps to natural speed whatever slow_animations_go_to_idle says: TakeHit
-    /// (5) and TakeHitForward..Right (0x92..0x95), 0x141e66400.</summary>
-    public static bool AlwaysClamped(int animationRow) => animationRow == 5 || animationRow is >= 0x92 and <= 0x95;
+    /// (5) and TakeHitForward..Right (0xa5..0xa8 in 1.0.0), 0x141e66400.</summary>
+    public static bool AlwaysClamped(int animationRow) => animationRow == 5 || animationRow is >= 0xa5 and <= 0xa8;
 
     /// <summary>
     /// When a clip event plays, in seconds after the clip starts, for a clip of <paramref name="lengthMs"/> requested to

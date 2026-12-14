@@ -74,7 +74,7 @@ COMBAT = ["Name", "LifeMultiplier", "DamageMultiplier", "ExperienceMultiplier", 
 LEVEL_FIELDS = {"MonsterLife": "life", "Damage": "damage", "Experience": "experience", "Accuracy": "accuracy",
                 "Evasion": "evasion", "Armour": "armour"}
 VARIETIES = "Data/Balance/MonsterVarieties.datc64"
-ROW_SIZE, ID, BASE_TYPE = 1030, 0, 72
+ROW_SIZE, ID, BASE_TYPE = 1046, 0, 72  # 1.0.0: a 16-byte column at the end (0.5.5h: 1030)
 
 
 def cached(path):

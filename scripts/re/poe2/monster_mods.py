@@ -97,9 +97,9 @@ def main():
     variety_tags = {v: [tags[t] for t in varieties[row_of[v]]["Tags"]] for v in wanted if v in row_of}
     areas = {}
     for a in dat.table("WorldAreas"):
-        rules = {"magicPacks": a["_54"] / 1000, "rareMonsters": a["_55"] / 1000, "magicChance": a["_73"],
-                 "rareChance": a["_74"], "magicMods": a["_66"] if any(a["_66"]) else [],
-                 "rareMods": a["_65"] if any(a["_65"]) else [],
+        rules = {"magicPacks": a["_51"] / 1000, "rareMonsters": a["_52"] / 1000, "magicChance": a["_70"],
+                 "rareChance": a["_71"], "magicMods": a["_63"] if any(a["_63"]) else [],
+                 "rareMods": a["_62"] if any(a["_62"]) else [],
                  "bosses": [varieties[v]["Id"] for v in a["Bosses_MonsterVarietiesKeys"] or []]}
         if any(rules.values()):
             areas[a["Id"]] = rules

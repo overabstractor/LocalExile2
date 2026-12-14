@@ -331,4 +331,74 @@ public class LootPoe2Tests
 
         Assert.Empty(Fight("CroneDropUsed").GroundItems);   // used already: not again
     }
+
+    // A session in which the kill left exactly one thing of this type on the ground.
+    static (InstanceSessionPoe2 Session, uint Id) Fallen(Poe2Items.ItemType type, int goldReach, double seconds)
+    {
+        var zombie = new Poe2Monster("Metadata/Monsters/Zombies/CourtGuardZombieUnarmed", 1736, 2,
+            new MonsterObjectPoe2(210, 200, 1, MonsterObjectPoe2.BaseComponents));
+        for (int seed = 0; ; seed++)
+        {
+            var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Skills: WarriorSkills), monsters: [zombie],
+                random: new Random(seed), gold: 5, itemTypes: new Dictionary<string, Poe2Items.ItemType> { [type.Id] = type })
+                { GoldReach = goldReach, GroundSeconds = seconds };
+            session.Handle(AreaGenerated, 0);
+            session.Handle(PunchZombie, 0);
+            session.Handle(InstanceCombatPoe2Tests.Release, 0);
+            session.Tick(1);
+            if (session.GroundItems.Count == 1) return (session, session.GroundItems.Keys.Single());
+        }
+    }
+
+    [Fact]
+    public void Gold_near_the_player_is_taken_without_a_click_once_it_has_been_seen()
+    {
+        var (session, id) = Fallen(GoldCoin, goldReach: 30, seconds: 0);
+        uint pile = session.GroundItems[id].Item.StackSize;
+        session.Tick(1.5);
+        Assert.Single(session.GroundItems);
+
+        var sent = session.Tick(2);
+
+        Assert.Empty(session.GroundItems);
+        Assert.Equal(5u + pile, session.Gold);
+        Assert.Contains(InstanceProtocolPoe2.RemoveObject(id), sent);
+        Assert.Contains(InstancePassivesPoe2.Gold(5u + pile), sent);
+    }
+
+    [Fact]
+    public void Plain_equipment_goes_away_after_its_seconds()
+    {
+        var (armour, _) = Fallen(Cuirass, goldReach: 30, seconds: 45);
+        armour.Tick(40);
+        Assert.Single(armour.GroundItems);
+        armour.Tick(47);
+        Assert.Empty(armour.GroundItems);
+        Assert.Empty(armour.MainInventory);
+    }
+
+    [Fact]
+    public void An_orb_near_the_player_goes_to_the_inventory_after_it_has_been_read()
+    {
+        var (session, id) = Fallen(Wisdom, goldReach: 30, seconds: 45);
+        session.Tick(4);
+        Assert.Single(session.GroundItems);
+
+        var sent = session.Tick(6);
+
+        Assert.Empty(session.GroundItems);
+        Assert.Contains(InstanceProtocolPoe2.RemoveObject(id), sent);
+        Assert.Equal(Wisdom.Hash, Assert.Single(session.MainInventory).Item.TypeHash);
+    }
+
+    [Fact]
+    public void An_orb_out_of_reach_goes_away_after_its_seconds()
+    {
+        var (session, _) = Fallen(Wisdom, goldReach: 1, seconds: 45);
+        session.Tick(40);
+        Assert.Single(session.GroundItems);
+        session.Tick(47);
+        Assert.Empty(session.GroundItems);
+        Assert.Empty(session.MainInventory);
+    }
 }

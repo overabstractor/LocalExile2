@@ -26,6 +26,9 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
     public IReadOnlyList<ItemMod> Mods { get; init; } = [];
     public IReadOnlyList<uint> NameWords { get; init; } = [];
 
+    /// <summary>A name of its own (ObjectMagicProperties flag bit 7), which wins over the rare's words: a viewer's.</summary>
+    public string? CustomName { get; init; }
+
     /// <summary>Stats sent after the life and the attack's (a magic or rare monster's movement_velocity_+permyriad).</summary>
     public IReadOnlyList<(uint Key, int Value)> ExtraStats { get; init; } = [];
 
@@ -145,7 +148,7 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
                     Pool(w, Life); w.Zeros(14);
                     Pool(w, 0); w.Zeros(14);
                     Pool(w, 0);
-                    w.Zeros(3 * 6).Zeros(6).U8(0);
+                    w.Zeros(Poe2Build.LifeExtra).Zeros(3 * 6).Zeros(6).U8(0);
                     break;
                 case "Animated": if (Model is null) w.U8(0); else w.U8(1).WStr32(Model); break;
                 case "Inventories": w.U8(0).U8(0); break;
@@ -172,7 +175,7 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
     /// affixes in the explicit list (bit 5: u8 n, per mod u16 HASH16, u8, a compact per stat), a rare's name as Words keys
     /// (bit 8: u8 n × u32; resolved by 0x142413e40 in Data/Balance/Words.dat's key index).
     /// </summary>
-    public void WriteMagicProperties(BlobWriter w) => MagicProperties.WriteObjectPoe2(w, (byte)Rarity, Mods, NameWords);
+    public void WriteMagicProperties(BlobWriter w) => MagicProperties.WriteObjectPoe2(w, (byte)Rarity, Mods, NameWords, CustomName);
 
     private static void Pool(BlobWriter w, uint current) => w.U32(current).U32(0).U16(0).U32(0).U32(0);
 }
@@ -193,6 +196,10 @@ public sealed record Poe2Monster(string VarietyId, ushort Row, byte Level, Monst
     /// registered with the area's on entering, but the object is created only when the boss wakes it
     /// (<see cref="BossContextPoe2.Summon"/>); until then it neither acts nor counts as alive.</summary>
     public bool Dormant { get; init; }
+
+    /// <summary>A dormant monster kept for the stream's viewers (InstanceSessionPoe2.Viewers.cs).</summary>
+    public bool ViewerSlot { get; init; }
+    public bool ViewerBoss { get; init; }
 
     /// <summary>It waits hidden until it emerges, or steps its Transitionable when it aggroes (wave 80,
     /// InstanceSessionPoe2.Emerge.cs); null for neither.</summary>

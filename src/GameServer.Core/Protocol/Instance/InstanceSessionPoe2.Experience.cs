@@ -62,6 +62,12 @@ public sealed partial class InstanceSessionPoe2
         yield return InstanceProgressionPoe2.PlayerExperience(PlayerId, _experience);
         int level = Progression.LevelFor(_experience, _levelStarts);
         if (level <= _level) { ProgressChanged(); yield break; }
+        foreach (var m2 in ReachLevel(level)) yield return m2;
+    }
+
+    // The player at a new level: full pools at the class's new maximums, the stats, the passive points.
+    private IEnumerable<byte[]> ReachLevel(int level)
+    {
         _level = level;
         var sheet = CurrentSheet();
         (_maximumLife, _maximumMana, _playerLife, _playerMana) = (sheet.MaximumLife, sheet.MaximumMana, sheet.MaximumLife, sheet.MaximumMana);

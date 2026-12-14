@@ -60,7 +60,7 @@ public sealed record PetObjectPoe2(int GridX, int GridY, uint Owner, IReadOnlyLi
                     Pool(w, Life); w.Zeros(14);
                     Pool(w, 0); w.Zeros(14);
                     Pool(w, 0);
-                    w.Zeros(3 * 6).Zeros(6).U8(0);
+                    w.Zeros(Poe2Build.LifeExtra).Zeros(3 * 6).Zeros(6).U8(0);
                     break;
                 case "Animated": if (Model is null) w.U8(0); else w.U8(1).WStr32(Model); break;
                 case "Actor": w.Zeros(18).U8(0); ActorSkillsPoe2.WriteList(w, []); w.Zeros(14); break;

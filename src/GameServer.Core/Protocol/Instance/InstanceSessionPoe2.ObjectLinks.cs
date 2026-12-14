@@ -11,6 +11,7 @@ public sealed partial class InstanceSessionPoe2
     // The links of object i (both directions), when it is one end of a pair whose other end is on the client.
     private IEnumerable<byte[]> ObjectLinks(int i)
     {
+        if (Poe2Build.Is100) yield break;   // 0x304 in 1.0.0 is not known
         if (!Poe2MentorController.Enabled || !_objects[i].Present(_questFlags)) yield break;
         string type = _objects[i].TypePath;
         bool mentor = string.Equals(type, Poe2MentorController.Mentor, StringComparison.OrdinalIgnoreCase);

@@ -9,7 +9,7 @@ public static class Poe2Data
 {
     /// <summary>The default topology variant: every Act 1 PoE2 topology without its own variant has 57 (PoE1: 60);
     /// Clearfell's base graphs have 1 and its league graphs 54.</summary>
-    public const int DefaultVariant = 57;
+    public const int DefaultVariant = 58;   // 1.0.0 (0.5.5h: 57)
 
     /// <summary>"Data/X.datc64" (the PoE1 port's table paths) → PoE2's "Data/Balance/X.datc64"; any other path as is.</summary>
     public static string Path(string path) =>

@@ -28,7 +28,7 @@ public static class Poe2StartingSkills
 {
     public const uint PunchEffectsPerLevelRow = 40, PunchStatSetsPerLevelRow = 40;
     public const uint DefaultAttackEffectsPerLevelRow = 0, DefaultAttackStatSetsPerLevelRow = 0;
-    public const uint DodgeRollEffectsPerLevelRow = 899, DodgeRollStatSetsPerLevelRow = 905;
+    public const uint DodgeRollEffectsPerLevelRow = 939, DodgeRollStatSetsPerLevelRow = 1025;
     public const uint PunchId = ActorSkillsPoe2.FirstSkillId, DodgeRollId = ActorSkillsPoe2.FirstSkillId + 1;
 
     /// <summary>The weapon's own basic attack (Mace Strike for a mace: the item type's <see cref="Poe2Items.BasicAttack"/>),
@@ -47,17 +47,17 @@ public static class Poe2StartingSkills
     /// what greyed the weapon's attack (Frida, 2026-11-04).</summary>
     public const byte WeaponSetOneSource = 0x40;
 
-    public const uint MainHandMinimumPhysicalDamage = 0x10f, MainHandMaximumPhysicalDamage = 0x110;
-    public const uint MainHandMinimumTotalDamage = 0x291, MainHandMaximumTotalDamage = 0x292;
+    public const uint MainHandMinimumPhysicalDamage = 0x110, MainHandMaximumPhysicalDamage = 0x111;
+    public const uint MainHandMinimumTotalDamage = 0x290, MainHandMaximumTotalDamage = 0x291;
     public const uint MainHandBaseWeaponAttackDurationMs = 0x138;
 
     /// <summary>main_hand_total_base_attack_duration_ms (Stats row 8058 + 1): the base the client's attack action times
     /// its animation from (0x141a4e260 reads it for an attack, vt+0x740, of the main hand, action +0x395; 0 there makes
     /// the client log "missing attack d…" and ask for 1.0 s). The weapon's own time is what the server's attack uses.</summary>
-    public const uint MainHandTotalBaseAttackDurationMs = 0x1f7b;
-    public const uint HundredTimesAttacksPerSecond = 0x2b3, HundredTimesDamagePerSecond = 0x2b4;
-    public const uint DisplayHundredTimesDamagePerSkillUse = 0x7c1, SkillUsesMainHand = 0x1c0e;
-    public const uint MainHandBaseMaximumAttackDistance = 0x13c, MainHandMaximumAttackDistance = 0x4cd;
+    public const uint MainHandTotalBaseAttackDurationMs = 0x1f15;
+    public const uint HundredTimesAttacksPerSecond = 0x2b2, HundredTimesDamagePerSecond = 0x2b3;
+    public const uint DisplayHundredTimesDamagePerSkillUse = 0x7af, SkillUsesMainHand = 0x1bbb;
+    public const uint MainHandBaseMaximumAttackDistance = 0x13c, MainHandMaximumAttackDistance = 0x4c1;
     public const uint MainHandWeaponType = 0x3;
 
     public const int UnarmedAttackMs = 606, UnarmedAttackDistance = 8, UnarmedMinimumDamage = 2;

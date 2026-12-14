@@ -22,7 +22,7 @@ public static class InstanceInventoriesPoe2
     /// <summary>Every Inventories.datc64 row of 0.5.5e (121, dumped from data/balance/inventories.datc64). As on PoE1 the
     /// UI looks inventories up when it is built on entering (0x14042daa0 throws "Invalid inventory id" when the lookup
     /// 0x141cf1b70 finds nothing), so an empty inventory is registered for every row.</summary>
-    public static readonly Slot[] PlayerDefaults =
+    private static readonly Slot[] Rows055 =
     [
         new(0, 0, 12, 5, false, false), new(1, 1, 2, 3, true, true), new(2, 2, 2, 4, true, true),
         new(3, 3, 2, 4, true, true), new(4, 4, 2, 2, true, true), new(5, 5, 1, 1, true, true),
@@ -66,6 +66,31 @@ public static class InstanceInventoriesPoe2
         new(117, 15, 3, 1, false, false), new(118, 15, 1, 1, true, false), new(119, 15, 2, 4, true, false),
         new(120, 40, 12, 10, false, false)
     ];
+
+    /// <summary>1.0.0's Inventories.datc64 rows that 0.5.5e does not have or has with another size (134 rows).</summary>
+    private static readonly Slot[] Added100 =
+    [
+        new(11, 10, 8, 2, false, true),
+        new(23, 13, 70, 1, false, false),
+        new(94, 57, 3, 3, false, false),
+        new(121, 15, 1, 1, true, false),
+        new(122, 15, 1, 1, true, false),
+        new(123, 15, 1, 1, true, false),
+        new(124, 15, 1, 1, true, false),
+        new(125, 15, 2, 4, true, false),
+        new(126, 15, 2, 4, true, false),
+        new(127, 73, 20, 3, false, false),
+        new(128, 74, 3, 3, false, false),
+        new(129, 15, 8, 4, false, false),
+        new(130, 15, 2, 4, true, false),
+        new(131, 15, 2, 4, true, false),
+        new(132, 75, 4, 1, false, true),
+        new(133, 15, 1, 1, true, false)
+    ];
+
+    /// <summary>The rows of the client being served.</summary>
+    public static readonly Slot[] PlayerDefaults = Poe2Build.Is100
+        ? [.. Rows055.Where(s => Added100.All(a => a.Row != s.Row)).Concat(Added100).OrderBy(s => s.Row)] : Rows055;
 
     /// <summary>
     /// S→C 0xdf (class 0x1431064e0, read 0x140ca2c20; local player dispatcher 0x142106bb0): PoE1's add inventory 0xc0,

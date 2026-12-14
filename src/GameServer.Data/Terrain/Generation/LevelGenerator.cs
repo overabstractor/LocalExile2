@@ -31,7 +31,7 @@ public sealed record AreaInfo(string Id, bool IsTown, IReadOnlyList<TopologyInfo
 
     /// <summary>The PoE2 client's default topology variant (Topologies +0x40; <c>0x141feebb0</c> falls back to 0x39,
     /// PoE1's <c>0x142027a20</c> to 60).</summary>
-    public const int Poe2DefaultVariant = 57;
+    public const int Poe2DefaultVariant = 58;   // 1.0.0 (0.5.5h: 57)
 
     /// <summary>PoE2: the area's WorldAreas row (−1 unknown), for the world-map pre-pass (<see cref="Poe2WorldMap"/>).</summary>
     public int Row { get; init; } = -1;

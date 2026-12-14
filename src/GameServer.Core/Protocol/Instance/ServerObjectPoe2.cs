@@ -341,7 +341,7 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
                 Pool(w, life); w.Zeros(14);
                 Pool(w, 0); w.Zeros(14);
                 Pool(w, 0);
-                w.Zeros(3 * 6).Zeros(6).U8(0);
+                w.Zeros(Poe2Build.LifeExtra).Zeros(3 * 6).Zeros(6).U8(0);
                 return true;
             case "Inventories": w.U8(0).U8(0); return true;
             case "Actor": w.Zeros(18).U8(0); ActorSkillsPoe2.WriteList(w, []); w.Zeros(14); return true;

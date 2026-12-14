@@ -586,7 +586,7 @@ def class_defaults(animation, effects):
             row = spell_rows.get(constant(effect, "monster_projectile_variation"))
             return animation[row["Animation"]]["Id"] if row and row.get("Animation") is not None else None
         return None
-    assert ids.get("Throw") == 56 and ids.get("SpectralThrow") == 119 and animation[1]["Id"] == "Melee"
+    assert "Throw" in ids and "SpectralThrow" in ids and animation[1]["Id"] == "Melee"
     return default
 
 
