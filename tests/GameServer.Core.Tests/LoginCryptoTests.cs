@@ -173,7 +173,7 @@ public class LoginCryptoTests
         byte[] image = [.. new byte[16], .. RandomStaticPublic(), .. serverStaticPub, .. spki,
             .. new byte[0x350 - spki.Length], .. Fixed(clientStaticPriv, 384), .. new byte[0x100]];
 
-        foreach (var layout in ClientLayout.Known.Reverse())
+        foreach (var layout in ClientLayout.Known.Reverse().Where(l => !l.Guessed))
             Assert.Equal(ReferenceEquals(layout, ClientLayout.Poe2_055e), layout.Fits(image, 16 + 384 + 384));
         Assert.Same(ClientLayout.Poe2_055e, ClientImage.Load(image).Layout);
     }

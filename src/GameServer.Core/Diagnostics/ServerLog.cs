@@ -18,7 +18,7 @@ public static class ServerLog
         if (Interlocked.Exchange(ref installed, 1) == 1) return;
         if (Environment.GetEnvironmentVariable("Game_LOG_TIMESTAMPS") != "0")
         {
-            Console.SetOut(TextWriter.Synchronized(new TimestampedWriter(Console.Out)));
+            Console.SetOut(TextWriter.Synchronized(new TimestampedWriter(new BackgroundWriter(Console.Out))));
             Console.SetError(TextWriter.Synchronized(new TimestampedWriter(Console.Error)));
         }
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Console.Error.WriteLine($"[{name}] unhandled exception: {e.ExceptionObject}");
@@ -39,6 +39,56 @@ public static class ServerLog
         ex is IOException or SocketException or ObjectDisposedException or OperationCanceledException
             ? $"{ex.GetType().Name}: {ex.Message}"
             : ex.ToString();
+}
+
+/// <summary>Writes to another writer from a thread of its own, in order: a frame does not wait for the disk or the terminal.
+/// What is waiting when the process ends is written then (<see cref="Flush"/> waits for it too).</summary>
+public sealed class BackgroundWriter : TextWriter
+{
+    readonly TextWriter _inner;
+    readonly System.Collections.Concurrent.BlockingCollection<string> _waiting = new(64 * 1024);
+    long _given, _written;
+
+    public BackgroundWriter(TextWriter inner)
+    {
+        _inner = inner;
+        new Thread(Run) { IsBackground = true, Name = "log" }.Start();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Flush();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => Flush();
+    }
+
+    public override Encoding Encoding => _inner.Encoding;
+
+    public override void Write(char value) => Write(value.ToString());
+
+    public override void Write(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return;
+        Interlocked.Increment(ref _given);
+        _waiting.Add(value);
+    }
+
+    public override void Write(char[] buffer, int index, int count) => Write(new string(buffer, index, count));
+
+    public override void Flush()
+    {
+        long until = Interlocked.Read(ref _given);
+        SpinWait.SpinUntil(() => Interlocked.Read(ref _written) >= until, TimeSpan.FromSeconds(2));
+    }
+
+    void Run()
+    {
+        var text = new StringBuilder();
+        foreach (string first in _waiting.GetConsumingEnumerable())
+        {
+            int n = 1;
+            text.Clear().Append(first);
+            while (text.Length < 64 * 1024 && _waiting.TryTake(out string? more)) { text.Append(more); n++; }
+            try { _inner.Write(text.ToString()); _inner.Flush(); }
+            catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+            Interlocked.Add(ref _written, n);
+        }
+    }
 }
 
 /// <summary>Writes the time at the start of every line to another writer. Not thread-safe: wrap it in TextWriter.Synchronized.</summary>

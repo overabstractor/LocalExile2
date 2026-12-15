@@ -86,9 +86,14 @@ sealed class ServerLevelsPoe2
     readonly Queue<(string Area, uint Seed)> _order = new();
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly IReadOnlyDictionary<string, int> _none = new Dictionary<string, int>();
+    readonly Lazy<Poe2LevelStore>? _store;
 
-    public ServerLevelsPoe2(Mode policy, string folder, Func<string, uint, Poe2Level> generate, Action<string>? log = null)
+    // The thread that prepares a level nobody waits for yet: it goes behind the game until a player does.
+    volatile Thread? _preparing;
+
+    public ServerLevelsPoe2(Mode policy, string folder, Func<string, uint, Poe2Level> generate, Action<string>? log = null, Lazy<Poe2LevelStore>? store = null)
     {
+        _store = store;
         Policy = policy;
         _folder = folder;
         _generate = generate;
@@ -99,7 +104,9 @@ sealed class ServerLevelsPoe2
     public static ServerLevelsPoe2 Shared => SharedLevels.Value;
 
     static readonly Lazy<ServerLevelsPoe2> SharedLevels = new(() =>
-        new(ModeOf(Environment.GetEnvironmentVariable("Game_POE2_SERVER_LEVELS")), "data/walkability", GenerateFromGameFiles));
+        new(ModeOf(Environment.GetEnvironmentVariable("Game_POE2_SERVER_LEVELS")), "data/walkability", GenerateFromGameFiles,
+            store: Environment.GetEnvironmentVariable("Game_POE2_LEVEL_CACHE") == "0" ? null
+                : new(() => new Poe2LevelStore(Path.Combine("data", "levels-cache"), Poe2LevelStore.VersionOf(Bundles)))));
 
     internal static Mode ModeOf(string? value) => value switch { "1" => Mode.Prefer, "0" => Mode.Off, _ => Mode.Fallback };
 
@@ -130,12 +137,48 @@ sealed class ServerLevelsPoe2
         }
     }
 
+    /// <summary>Generates and stores, one after the other and behind everything else, the levels of <paramref name="areas"/>
+    /// (seed 1) that are not stored yet: the next door opens on a level that is ready.</summary>
+    public void Prepare(IEnumerable<string> areas)
+    {
+        if (Policy == Mode.Off || _store is null) return;
+        string[] list = [.. areas];
+        new Thread(() =>
+        {
+            foreach (string area in list)
+            {
+                if (_store.Value.Has(area, 1) || File.Exists(Path.Combine(_folder, $"{area}_seed1.bin"))) continue;
+                _gate.Wait();
+                _preparing = Thread.CurrentThread;
+                Thread.CurrentThread.Priority = ThreadPriority.Lowest;
+                try { if (!_store.Value.Has(area, 1)) Make(area, 1); }
+                finally
+                {
+                    _preparing = null;
+                    _gate.Release();
+                }
+            }
+        }) { IsBackground = true, Name = "levels ahead" }.Start();
+    }
+
     async Task<Poe2Level?> Generate(string area, uint seed)
     {
+        if (_store?.Value.Read(area, seed) is { } stored) return stored;
+        // Somebody waits now: what is being prepared has to finish first, at full speed.
+        try { if (_preparing is { } ahead) ahead.Priority = ThreadPriority.Normal; }
+        catch (ThreadStateException) { }
         await _gate.WaitAsync();
+        try { return _store?.Value.Read(area, seed) ?? Make(area, seed); }
+        finally { _gate.Release(); }
+    }
+
+    // The caller holds the gate.
+    Poe2Level? Make(string area, uint seed)
+    {
         try
         {
             var level = _generate(area, seed);
+            _store?.Value.Write(level);
             _log($"generated {area} seed {seed} in {level.Milliseconds} ms: {level.Width}x{level.Height} cells, " +
                  $"{level.Objects.Count} objects, {level.Doodads} doodads, tile hash {level.TileHash}");
             foreach (var note in level.Notes.Where(n => n.StartsWith("doodad stage stops", StringComparison.Ordinal))) _log($"{area} seed {seed}: {note}");
@@ -146,7 +189,6 @@ sealed class ServerLevelsPoe2
             _log($"{area} seed {seed} not generated ({e.GetType().Name}: {e.Message.Split('\n')[0]})");
             return null;
         }
-        finally { _gate.Release(); }
     }
 
     /// <summary>What (area, seed) is served from (see the class summary).</summary>

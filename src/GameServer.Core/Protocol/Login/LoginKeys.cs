@@ -83,6 +83,20 @@ public sealed record ClientLayout(
     /// server static public now after it. The keys themselves are the ones of build 27347227.</summary>
     public static readonly ClientLayout Poe2_100b = new("PoE2 1.0.0b", 0x346, -0x180, 0x350, 384, ShortExponentBits);
 
+    /// <summary>PoE2 1.0.0, Steam build 27379638 (2026-12-14): both after the SPKI, server static public first.</summary>
+    public static readonly ClientLayout Poe2_100c = new("PoE2 1.0.0c", 0x346, 0x4d0, 0x350, 384, ShortExponentBits);
+
+    /// <summary>The order of the three blobs changes with almost every build (four orders seen in five PoE2 builds) while
+    /// their sizes do not, so the other places the two keys can take around the SPKI are tried as well. Each still has to
+    /// pass <see cref="Fits"/>: a subgroup element and a short exponent with its 116 leading zero bits.</summary>
+    private static readonly IReadOnlyList<ClientLayout> OtherPoe2Orders =
+        [.. from open in new[] { -0x300, -0x180, 0x350, 0x4d0 }
+            from secret in new[] { -0x300, -0x180, 0x350, 0x4d0 }
+            where open != secret
+            select new ClientLayout($"PoE2 ({Place(secret)}, {Place(open)})", 0x346, secret, open, 384, ShortExponentBits)];
+
+    private static string Place(int offset) => offset < 0 ? $"-0x{-offset:x}" : $"+0x{offset:x}";
+
     /// <summary>Every layout <see cref="ClientImage.Detect"/> tries, <b>most specific first</b>.
     /// Order matters: the PoE2 layouts constrain the size of the client static private (a crypto++ short
     /// exponent), while <see cref="Poe1_3293b"/> constrains nothing but the subgroup of the public value. A weaker
@@ -91,7 +105,13 @@ public sealed record ClientLayout(
     /// layout was the right one). The most specific fit wins; everything that fits is reported by
     /// <see cref="ClientImage.DetectAll"/> so <c>probe</c> can show the tie.</summary>
     public static IReadOnlyList<ClientLayout> Known { get; } =
-        [Poe2_055f, Poe2_100b, Poe2_055e, Poe1_3293b];
+        [Poe2_055f, Poe2_100b, Poe2_100c, Poe2_055e,
+            .. OtherPoe2Orders.Where(o => !new[] { Poe2_055f, Poe2_100b, Poe2_100c, Poe2_055e }.Any(k =>
+                (k.ClientStaticPrivateOffset, k.ServerStaticPublicOffset) == (o.ClientStaticPrivateOffset, o.ServerStaticPublicOffset))),
+            Poe1_3293b];
+
+    /// <summary>No build with this order has been seen: it is taken only when it is the one PoE2 order that fits.</summary>
+    public bool Guessed => OtherPoe2Orders.Contains(this);
 
     /// <summary>The layout with this display name (spaces optional, case-insensitive); for <c>--layout</c>.</summary>
     public static ClientLayout ByName(string name)
@@ -238,7 +258,14 @@ public sealed class ClientImage
     /// <summary>Picks the layout whose key placement checks out against the bytes around the SPKI.
     /// <see cref="ClientLayout.Known"/> is ordered most specific first, so a PoE2 match never loses to PoE1's
     /// looser test (see the note on <see cref="ClientLayout.Known"/>).</summary>
-    public static ClientLayout Detect(byte[] bytes) => DetectAll(bytes)[0];
+    public static ClientLayout Detect(byte[] bytes)
+    {
+        var fits = DetectAll(bytes);
+        // Half of all random blobs pass for a public key: between two guesses, a wrong one is a client that cannot log in.
+        if (fits[0].Guessed && fits.Count(f => f.Guessed) > 1)
+            throw new FormatException("more than one unseen key layout fits (" + string.Join(", ", fits.Where(f => f.Guessed).Select(f => f.Name)) + ")");
+        return fits[0];
+    }
 
     /// <summary>Every layout that fits these bytes, most specific first. Empty when none fits.</summary>
     public static IReadOnlyList<ClientLayout> DetectAll(byte[] bytes)

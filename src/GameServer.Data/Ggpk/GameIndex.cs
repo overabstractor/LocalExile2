@@ -16,7 +16,7 @@ public sealed class GameIndex
 
     private readonly byte[] _filesInfo;
     private readonly string[] _bundleFiles;
-    private readonly Dictionary<ulong, int> _byHash;
+    private readonly int[] _slots;   // open addressing over _filesInfo, record + 1 (0: free): millions of files, read once
 
     public int FileCount { get; }
     public IReadOnlyList<string> BundleFiles => _bundleFiles;
@@ -33,12 +33,25 @@ public sealed class GameIndex
         _bundleFiles = bundleFiles;
         FileCount = fileCount;
 
-        _byHash = new Dictionary<ulong, int>(fileCount);
+        _slots = new int[System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Max(16, fileCount * 3L / 2))];
         for (int i = 0; i < fileCount; i++)
         {
-            ulong h = BinaryPrimitives.ReadUInt64LittleEndian(_filesInfo.AsSpan(i * FileRecordSize, 8));
-            _byHash.TryAdd(h, i);
+            ulong hash = HashAt(i);
+            uint at = Slot(hash);
+            while (_slots[at] != 0 && HashAt(_slots[at] - 1) != hash) at = at + 1 & (uint)_slots.Length - 1;
+            if (_slots[at] == 0) _slots[at] = i + 1;   // the first of two with one hash, as before
         }
+    }
+
+    private ulong HashAt(int record) => BinaryPrimitives.ReadUInt64LittleEndian(_filesInfo.AsSpan(record * FileRecordSize, 8));
+
+    private uint Slot(ulong hash) => (uint)(hash ^ hash >> 32) & (uint)_slots.Length - 1;
+
+    private int Record(ulong hash)
+    {
+        for (uint at = Slot(hash); _slots[at] != 0; at = at + 1 & (uint)_slots.Length - 1)
+            if (HashAt(_slots[at] - 1) == hash) return _slots[at] - 1;
+        return -1;
     }
 
     public static GameIndex Parse(byte[] indexContent)
@@ -130,7 +143,8 @@ public sealed class GameIndex
     public bool TryGetFile(string path, out FileLocation location)
     {
         ulong h = MurmurHash64A.Hash(Encoding.UTF8.GetBytes(path.ToLowerInvariant()));
-        if (!_byHash.TryGetValue(h, out int record))
+        int record = Record(h);
+        if (record < 0)
         {
             location = default;
             return false;

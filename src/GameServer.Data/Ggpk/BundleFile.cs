@@ -21,6 +21,13 @@ public static class BundleFile
     private const int GranularityOffset = 40;
     private const int ChunkSizesOffset = 60;
 
+    /// <summary>The header's length: the chunk sizes follow it.</summary>
+    internal const int HeaderLength = ChunkSizesOffset;
+
+    internal static (int Size, int ChunkCount, int Granularity) Header(ReadOnlySpan<byte> bundle) =>
+        (DecompressedSize(bundle), BinaryPrimitives.ReadInt32LittleEndian(bundle[ChunkCountOffset..]),
+            BinaryPrimitives.ReadInt32LittleEndian(bundle[GranularityOffset..]));
+
     public static int DecompressedSize(ReadOnlySpan<byte> bundle)
         => BinaryPrimitives.ReadInt32LittleEndian(bundle[DecompressedSizeOffset..]);
 
@@ -48,8 +55,6 @@ public static class BundleFile
         for (int idx = 0; idx < chunkCount; idx++)
         {
             int chunkSize = BinaryPrimitives.ReadInt32LittleEndian(bundle.Slice(ChunkSizesOffset + (idx * 4), 4));
-            var chunk = bundle.Slice(chunkBegin, chunkSize).ToArray();
-
             int decompChunkSize = (idx == chunkCount - 1)
                 ? decompressedSize - decompOffset
                 : granularity;
@@ -60,7 +65,8 @@ public static class BundleFile
                 int begin = Math.Max(sliceOffset - decompOffset, 0);
                 int end = Math.Min(sliceOffset + sliceSize - decompOffset, decompChunkSize);
 
-                byte[] raw = decoder.Decompress(chunk, decompChunkSize);
+                // Copied only when it is needed: a bundle has hundreds of chunks and a file is in one or two.
+                byte[] raw = decoder.Decompress(bundle.Slice(chunkBegin, chunkSize).ToArray(), decompChunkSize);
                 if (raw.Length < end)
                     throw new GgpkFormatException($"chunk produced {raw.Length} bytes, need {end}");
 

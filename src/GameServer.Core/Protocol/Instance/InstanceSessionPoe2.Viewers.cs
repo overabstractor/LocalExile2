@@ -17,8 +17,14 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>The most requests kept waiting; more are refused (an hour of gifts at the rate they run).</summary>
     public const int ViewerQueueLimit = 2000;
 
-    /// <summary>Seconds between two requests: each one is seen.</summary>
-    private const double ViewerPace = 0.35;
+    /// <summary>Seconds between two requests, so that each one is seen; with many waiting they come faster, down to the
+    /// second one: a rain of gifts is over in a couple of seconds instead of lagging behind the stream.</summary>
+    private const double ViewerPace = 0.35, ViewerRushPace = 0.08;
+
+    /// <summary>The requests waiting from which the pace is the fastest.</summary>
+    private const int ViewerRush = 10;
+
+    private double ViewerGap => ViewerPace - (ViewerPace - ViewerRushPace) * Math.Min(1, _viewerQueue.Count / (double)ViewerRush);
 
     /// <summary>The viewers' monsters alive at once (Game_POE2_VIEWER_MAX); the rest wait in the queue for one to die.</summary>
     public int ViewerMonstersAtOnce { get; set; } = 12;
@@ -127,7 +133,7 @@ public sealed partial class InstanceSessionPoe2
         if (at < 0) yield break;
         var next = _viewerQueue[at];
         _viewerQueue.RemoveAt(at);
-        _viewerNext = now + ViewerPace;
+        _viewerNext = now + ViewerGap;
         List<byte[]> sent;
         string? said;
         try { (sent, said) = RunViewer(next, now); }

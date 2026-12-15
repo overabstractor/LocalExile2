@@ -57,10 +57,12 @@ partial class Program
         var levels = ServerLevelsPoe2.Shared;
         Console.WriteLine($"[gateway] poe2 levels: {levels.Policy} (Game_POE2_SERVER_LEVELS: 1 prefers the generator, 0 turns it off)");
         if (Environment.GetEnvironmentVariable("Game_POE2_LEVEL_CHECK") != "0") _ = levels.CheckCaptures();
+        Poe2RunFirst();
         StartPoe2LaterActs();   // wave 90, Game_POE2_LATER_ACTS=1
         StartPoe2Endgame();     // wave 105, Game_POE2_ENDGAME=1
         using var cts = new CancellationTokenSource();
         StartPoe2Viewers(cts.Token);
+        Poe2GetReady();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
         // Windows timers tick every 15.6 ms unless a process asks for finer: the 33 ms frames then came 31 or 46 ms
         // apart, and the lockstep client, which moves a frame at a time, hitched (measured 2026-11-29).
@@ -438,6 +440,7 @@ partial class Program
                         if (!wasInWorld && session.InWorld)
                         {
                             Poe2ViewerEnter(session);
+                            Poe2PrepareNext(area);
                             _ = InstanceSessionPoe2.PreciseFramesDefault
                                 ? RunPoe2PreciseFrames(SendBatch, session, clock, frames, closed.Token)
                                 : RunPoe2Frames(Send, () => session.Tick(clock.Elapsed.TotalSeconds), closed.Token);

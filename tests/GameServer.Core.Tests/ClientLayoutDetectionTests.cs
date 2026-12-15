@@ -54,7 +54,8 @@ public class ClientLayoutDetectionTests
 
         var fits = ClientImage.DetectAll(image);
         // 1.0.0b keeps the private key there too and its public one at +0x350, where this image has a valid element
-        Assert.Equal([ClientLayout.Poe2_055f, ClientLayout.Poe2_100b, ClientLayout.Poe1_3293b], fits);
+        Assert.Contains(ClientLayout.Poe2_100b, fits);
+        Assert.Same(ClientLayout.Poe1_3293b, fits[^1]);
         Assert.Same(ClientLayout.Poe2_055f, fits[0]);
         Assert.Same(ClientLayout.Poe2_055f, ClientImage.Load(image).Layout);
 
@@ -76,6 +77,38 @@ public class ClientLayoutDetectionTests
         Assert.Same(ClientLayout.Poe2_100b, client.Layout);
         Assert.Equal(clientStaticPrivate, client.ReadClientStaticPrivate());
         Assert.Equal(new BigInteger(serverStaticPublic, isUnsigned: true, isBigEndian: true), client.ReadServerStaticPublic());
+    }
+
+    /// <summary>Each build shuffles the two static keys around the SPKI: any order is found, the seen one by its name.</summary>
+    [Theory]
+    [InlineData(0x350, 0x4d0, "PoE2 1.0.0c")]      // 27379638, 2026-12-14
+    [InlineData(0x4d0, -0x180, "PoE2 (-0x180, +0x4d0)")]
+    [InlineData(-0x180, -0x300, "PoE2 (-0x300, -0x180)")]
+    public void The_keys_are_found_in_any_order(int serverPublicAt, int clientPrivateAt, string layout)
+    {
+        BigInteger clientStaticPrivate = BigInteger.Pow(2, 267) + 12345;
+        byte[] serverStaticPublic = RandomStaticPublic(), image = new byte[0x400 + 0x4d0 + 384 + 0x40];
+        SyntheticVerifyKey().CopyTo(image, 0x400);
+        serverStaticPublic.CopyTo(image, 0x400 + serverPublicAt);
+        Fixed(clientStaticPrivate, 384).CopyTo(image, 0x400 + clientPrivateAt);
+
+        var client = ClientImage.Load(image);
+
+        Assert.Equal(layout, client.Layout.Name);
+        Assert.Equal(clientStaticPrivate, client.ReadClientStaticPrivate());
+        Assert.Equal(new BigInteger(serverStaticPublic, isUnsigned: true, isBigEndian: true), client.ReadServerStaticPublic());
+    }
+
+    [Fact]
+    public void Two_unseen_orders_that_fit_are_not_guessed_between()
+    {
+        byte[] image = new byte[0x400 + 0x4d0 + 384 + 0x40];
+        SyntheticVerifyKey().CopyTo(image, 0x400);
+        RandomStaticPublic().CopyTo(image, 0x400 + 0x4d0);
+        RandomStaticPublic().CopyTo(image, 0x400 + 0x350);
+        Fixed(BigInteger.Pow(2, 267) + 12345, 384).CopyTo(image, 0x400 - 0x300);
+
+        Assert.Contains("more than one", Assert.Throws<FormatException>(() => ClientImage.Load(image)).Message);
     }
 
     [Fact]

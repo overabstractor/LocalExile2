@@ -11,7 +11,7 @@ if (Test-Path $armar) { Remove-Item -Recurse -Force $armar }
 New-Item -ItemType Directory -Force "$armar\server", "$armar\data", "$armar\Tools\node", "$armar\Tools\python", "$armar\scripts\re\poe2", "$armar\licenses" | Out-Null
 
 foreach ($p in 'src\GameServer.Gateway', 'src\GameServer.Auth', 'scripts\re\poe2\steamdump\SteamDump.csproj', 'scripts\re\levelgen\LevelGen.csproj') {
-    dotnet publish $p -c Release -r win-x64 --self-contained -o "$armar\server" --artifacts-path "$salida\obra" --nologo -v q -p:DebugType=none
+    dotnet publish $p -c Release -r win-x64 --self-contained -o "$armar\server" --artifacts-path "$salida\obra" --nologo -v q -p:DebugType=none -p:PublishReadyToRun=true
     if ($LASTEXITCODE) { throw "No compiló $p" }
 }
 Copy-Item -Recurse data\schema "$armar\data\schema"

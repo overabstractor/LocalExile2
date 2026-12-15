@@ -95,8 +95,9 @@ switch (cmd)
         Console.WriteLine($"[auth] {image.Layout.Name}: login key blobs at file offset 0x{image.Offset:x}");
         image.Patch(keys);
         image.VerifyPatched(keys);
-        if (cmd == "prepare") { ClientPatches.PatchMovement(image.Bytes); ClientPatches.PatchNames(image.Bytes); }
-        File.WriteAllBytes(args[2], image.Bytes);
+        byte[] ready = image.Bytes;
+        if (cmd == "prepare") { ClientPatches.PatchMovement(ready); ready = ClientPatches.PatchNames(ready); }
+        File.WriteAllBytes(args[2], ready);
         Console.WriteLine($"[auth] wrote {args[2]} (verified: {image.Layout.Name} layout re-detected, keys match)");
         return 0;
     }
